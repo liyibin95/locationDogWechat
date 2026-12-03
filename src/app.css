@@ -1,0 +1,54 @@
+@tailwind components;
+@tailwind utilities;
+
+/* WXSS 全局基础：不使用 Tailwind preflight，避免 WXSS 不支持的通配选择器 */
+page {
+  background: #f6f8fc;
+  color: #1e2538;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+view,
+text,
+input,
+button {
+  box-sizing: border-box;
+}
+
+button::after {
+  border: none;
+}
+
+/* 优雅卡片与阴影系统 */
+.card-base {
+  background: #ffffff;
+  border-radius: 28rpx;
+  box-shadow: 0 8rpx 32rpx rgba(30, 41, 59, 0.05);
+  transition: all 0.25s ease;
+}
+
+/* 点击微缩放反馈 */
+.press-hover {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.press-hover:active {
+  transform: scale(0.97);
+  opacity: 0.88;
+}
+
+/* 渐变流光文字 */
+.text-gradient-gold {
+  background: linear-gradient(135deg, #ffe17d 0%, #ffc107 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.text-gradient-brand {
+  background: linear-gradient(135deg, #ff8244 0%, #ff5e1e 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+

@@ -1,0 +1,80 @@
+{
+  "description": "草海工具",
+  "packOptions": {
+    "ignore": [
+      {
+        "value": ".workbuddy",
+        "type": "folder"
+      },
+      {
+        "value": "src",
+        "type": "folder"
+      },
+      {
+        "value": "node_modules",
+        "type": "folder"
+      },
+      {
+        "value": ".git",
+        "type": "folder"
+      },
+      {
+        "value": "weapp-vite.config.mjs",
+        "type": "file"
+      },
+      {
+        "value": "tailwind.config.js",
+        "type": "file"
+      },
+      {
+        "value": "postcss.config.cjs",
+        "type": "file"
+      },
+      {
+        "value": "package-lock.json",
+        "type": "file"
+      }
+    ],
+    "include": [
+      {
+        "value": "assets",
+        "type": "folder"
+      },
+      {
+        "value": "dist/assets",
+        "type": "folder"
+      }
+    ]
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": true,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "enhance": false,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "ignoreUploadUnusedFiles": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "compileType": "miniprogram",
+  "appid": "wx24a57bf0657cc9b5",
+  "projectname": "daily-checkin-points",
+  "miniprogramRoot": "dist/",
+  "simulatorPluginLibVersion": {},
+  "editorSetting": {}
+}

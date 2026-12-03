@@ -1,0 +1,19 @@
+<view class="tabbar-shell">
+  <view
+    wx:for="{{list}}"
+    wx:key="pagePath"
+    class="tabbar-item {{selected === index ? 'tabbar-item-active' : ''}}"
+    data-path="{{item.pagePath}}"
+    data-index="{{index}}"
+    bindtap="switchTab"
+  >
+    <view class="tabbar-icon-wrap">
+      <t-icon
+        name="{{selected === index ? item.selectedIcon : item.icon}}"
+        size="42rpx"
+        color="{{selected === index ? selectedColor : color}}"
+      />
+    </view>
+    <text class="tabbar-text" style="color: {{selected === index ? selectedColor : color}};">{{item.text}}</text>
+  </view>
+</view>

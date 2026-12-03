@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "图片压缩工具",
+  "usingComponents": {
+    "t-button": "tdesign-miniprogram/button/button",
+    "t-icon": "tdesign-miniprogram/icon/icon"
+  }
+}

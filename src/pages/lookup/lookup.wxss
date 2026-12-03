@@ -1,0 +1,110 @@
+.page-shell {
+  padding: 28rpx 28rpx 60rpx;
+}
+
+.feature-tag {
+  background: #fff0eb;
+  color: #ff6e30;
+  font-size: 20rpx;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  font-weight: 600;
+}
+
+.search-input-wrapper {
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 24rpx;
+  padding: 0 24rpx;
+  height: 96rpx;
+  transition: all 0.2s ease;
+}
+
+.search-input-wrapper:focus-within {
+  border-color: #ff6e30;
+  background: #ffffff;
+  box-shadow: 0 0 0 4rpx rgba(255, 110, 48, 0.12);
+}
+
+.search-icon {
+  font-size: 32rpx;
+}
+
+.id-input {
+  height: 96rpx;
+  font-size: 28rpx;
+  color: #1e2538;
+}
+
+.id-placeholder {
+  color: #94a3b8;
+  font-size: 26rpx;
+}
+
+.clear-icon {
+  font-size: 26rpx;
+}
+
+/* 快速填入体验卡 */
+.quick-hints-card {
+  background: #fffbf7;
+  border: 1rpx solid #fed7aa;
+}
+
+.hint-pill {
+  background: #ffffff;
+  border: 1rpx solid #ffedd5;
+  border-radius: 18rpx;
+  box-shadow: 0 2rpx 8rpx rgba(255, 122, 51, 0.05);
+}
+
+.fill-action-chip {
+  background: #ff6e30;
+  color: #ffffff;
+  font-size: 20rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  font-weight: 600;
+}
+
+/* 用户档案结果卡片 */
+.avatar-circle {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff6e30 0%, #ffa844 100%);
+  box-shadow: 0 6rpx 16rpx rgba(255, 110, 48, 0.3);
+}
+
+.identity-badge {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  font-weight: 600;
+}
+
+.identity-current {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1rpx solid #a7f3d0;
+}
+
+.identity-other {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1rpx solid #cbd5e1;
+}
+
+.detail-points-box {
+  background: #fff7ed;
+  border-radius: 20rpx;
+  min-width: 140rpx;
+  border: 1rpx solid #ffedd5;
+}
+
+.stat-card {
+  border-radius: 20rpx;
+  background: #ffffff;
+  border: 1rpx solid #f1f5f9;
+}
+

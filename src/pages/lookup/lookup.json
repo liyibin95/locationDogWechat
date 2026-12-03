@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "用户详情查询",
+  "usingComponents": {
+    "t-button": "tdesign-miniprogram/button/button"
+  }
+}

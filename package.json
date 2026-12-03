@@ -1,0 +1,24 @@
+{
+  "name": "location-dog-checkin-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "微信小程序：每日签到积分 / 按小程序用户 ID 查询详情 / 个人积分历史（weapp-vite + TailwindCSS + TDesign 按需引入）",
+  "scripts": {
+    "clean": "node -e \"try{fs.rmSync('.weapp-vite',{recursive:true,force:true})}catch(e){};try{fs.rmSync('dist',{recursive:true,force:true})}catch(e){}\"",
+    "predev": "node -e \"try{fs.rmSync('.weapp-vite/ide-asset-watch.json',{force:true})}catch(e){}\"",
+    "dev": "weapp-vite",
+    "build": "weapp-vite build",
+    "open": "weapp-vite open"
+  },
+  "devDependencies": {
+    "@oxc-parser/binding-win32-x64-msvc": "^0.159.0",
+    "@rolldown/binding-win32-x64-msvc": "^1.2.16",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "weapp-vite": "^7.12.2"
+  },
+  "dependencies": {
+    "tdesign-miniprogram": "^1.18.0"
+  }
+}

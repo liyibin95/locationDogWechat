@@ -1,0 +1,47 @@
+<view class="page-shell">
+  <!-- 工具列表头部 -->
+  <view class="section-header">
+    <text class="section-title">全部工具</text>
+    <text class="section-count">共 {{toolsList.length}} 项</text>
+  </view>
+
+  <!-- 工具列表 -->
+  <view class="tools-list">
+    <view
+      wx:for="{{toolsList}}"
+      wx:key="id"
+      class="tool-card card-base press-hover"
+      data-path="{{item.path}}"
+      bindtap="handleOpenTool"
+    >
+      <view
+        class="tool-icon-box"
+        style="{{item.iconBg ? 'background:' + item.iconBg + ';' : ''}}{{item.iconShadow ? 'box-shadow:' + item.iconShadow + ';' : ''}}"
+      >
+        <t-icon name="{{item.icon}}" size="48rpx" color="#ffffff" />
+      </view>
+
+      <view class="tool-content">
+        <view class="tool-title-row">
+          <text class="tool-name">{{item.name}}</text>
+          <text class="tool-badge">{{item.badge}}</text>
+        </view>
+        <text class="tool-desc">{{item.desc}}</text>
+        <view class="tool-tags-row">
+          <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="tool-tag-chip">{{tag}}</text>
+        </view>
+      </view>
+
+      <view class="tool-arrow">
+        <text class="tool-arrow-text">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部预告提示 -->
+  <view class="more-tools-card">
+    <text class="more-tools-title">✨ 更多工具持续接入中</text>
+    <text class="more-tools-sub">后续将陆续上线格式转换、尺寸裁剪等实用小工具</text>
+  </view>
+
+</view>

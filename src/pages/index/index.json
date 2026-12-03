@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "草海工具签到",
+  "usingComponents": {
+    "t-button": "tdesign-miniprogram/button/button"
+  }
+}

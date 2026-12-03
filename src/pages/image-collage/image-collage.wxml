@@ -1,0 +1,369 @@
+<view class="page-shell">
+
+  <!-- 1. 画布实时预览区 -->
+  <view class="card-base stage-card mb-3">
+    <!-- 空状态：未选择图片 -->
+    <view wx:if="{{images.length === 0}}" class="empty-stage press-hover" bindtap="handleAddImages">
+      <view class="empty-icon-ring">
+        <t-icon name="collage" size="60rpx" color="#ff6e30" />
+      </view>
+      <text class="empty-title">点击选择 1-12 张图片开始拼图</text>
+      <text class="empty-desc">支持经典网格、心形/三角/五角星/圆形等异形拼图</text>
+      <view class="empty-chips">
+        <text class="empty-chip">自由换位</text>
+        <text class="empty-chip">背景调色</text>
+        <text class="empty-chip">内外边距</text>
+        <text class="empty-chip">异形圆角</text>
+      </view>
+    </view>
+
+    <!-- 实时 Canvas 2D 预览舞台 -->
+    <view wx:else>
+      <view class="canvas-stage">
+        <view
+          class="canvas-frame {{bgColor === 'transparent' ? 'checkerboard-bg' : ''}}"
+          style="width: {{previewWidth}}px; height: {{previewHeight}}px;"
+        >
+          <canvas
+            type="2d"
+            id="previewCanvas"
+            class="preview-canvas"
+            style="width: {{previewWidth}}px; height: {{previewHeight}}px;"
+            catchtouchstart="handleCanvasTouchStart"
+            catchtouchmove="handleCanvasTouchMove"
+            catchtouchend="handleCanvasTouchEnd"
+            catchtouchcancel="handleCanvasTouchEnd"
+          />
+        </view>
+      </view>
+
+      <!-- 交换模式提示条 -->
+      <view wx:if="{{swapSourceIndex >= 0}}" class="slot-toolbar slot-toolbar-swap">
+        <text class="swap-tip-text">请点击画布或下方缩略图，与第 {{swapSourceIndex + 1}} 张互换位置</text>
+        <text class="toolbar-cancel-btn press-hover" bindtap="handleCancelSwap">取消</text>
+      </view>
+
+      <!-- 当前选中槽位操作条 -->
+      <view wx:elif="{{activeSlotIndex >= 0}}" class="slot-toolbar">
+        <view class="slot-badge-label">第 {{activeSlotIndex + 1}} 格 · {{activeSlotScaleText}}</view>
+        <scroll-view scroll-x="{{true}}" class="slot-actions-scroll" enable-flex="{{true}}">
+          <view class="slot-actions-row">
+            <view wx:if="{{images.length > 1}}" class="slot-btn press-hover" bindtap="handleStartSwap">
+              <t-icon name="swap" size="28rpx" color="#1e2538" />
+              <text>换位</text>
+            </view>
+            <view class="slot-btn press-hover" bindtap="handleReplaceSlotImage">
+              <t-icon name="refresh" size="28rpx" color="#1e2538" />
+              <text>替换</text>
+            </view>
+            <view class="slot-btn press-hover" data-delta="0.25" bindtap="handleZoomSlot">
+              <text class="zoom-symbol">＋</text>
+              <text>放大</text>
+            </view>
+            <view class="slot-btn press-hover" data-delta="-0.25" bindtap="handleZoomSlot">
+              <text class="zoom-symbol">－</text>
+              <text>缩小</text>
+            </view>
+            <view class="slot-btn press-hover" bindtap="handleResetSlotCrop">
+              <text>复位</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view wx:else class="slot-hint-bar">
+        <text>💡 点击图片可选中，单指拖动可微调格内构图</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 已选图片条（1-12张） -->
+  <view class="card-base strip-card mb-3">
+    <view class="strip-header">
+      <view class="strip-title-wrap">
+        <text class="strip-title">已选图片</text>
+        <text class="strip-count">{{images.length}} / {{maxImages}}</text>
+      </view>
+      <view class="strip-ops">
+        <text wx:if="{{images.length > 1}}" class="op-link op-shuffle press-hover" bindtap="handleShuffleOrder">随机顺序</text>
+        <text wx:if="{{images.length > 0}}" class="op-link op-clear press-hover" bindtap="handleClearImages">清空</text>
+      </view>
+    </view>
+
+    <scroll-view scroll-x="{{true}}" class="thumb-scroll" enable-flex="{{true}}">
+      <view class="thumb-list">
+        <view
+          wx:for="{{images}}"
+          wx:key="path"
+          class="thumb-item {{activeSlotIndex === index ? 'thumb-item-active' : ''}} {{swapSourceIndex === index ? 'thumb-item-swap' : ''}}"
+          data-index="{{index}}"
+          bindtap="handleSelectThumb"
+        >
+          <image class="thumb-img" src="{{item.path}}" mode="aspectFill" />
+          <text class="thumb-idx">{{index + 1}}</text>
+          <view class="thumb-del press-hover" data-index="{{index}}" catchtap="handleRemoveImage">×</view>
+        </view>
+
+        <view wx:if="{{images.length < maxImages}}" class="thumb-add-btn press-hover" bindtap="handleAddImages">
+          <t-icon name="add" size="40rpx" color="#ff6e30" />
+          <text class="thumb-add-text">添加</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 3. 编辑控制面板 -->
+  <view wx:if="{{images.length > 0}}" class="card-base editor-card mb-3">
+    <!-- 顶部选项卡 -->
+    <view class="editor-tabs">
+      <view
+        class="editor-tab {{activeTab === 'layout' ? 'editor-tab-active' : ''}}"
+        data-tab="layout"
+        bindtap="handleSwitchTab"
+      >
+        <t-icon name="collage" size="30rpx" color="{{activeTab === 'layout' ? '#ed5f14' : '#64748b'}}" />
+        <text>拼图模板</text>
+      </view>
+      <view
+        class="editor-tab {{activeTab === 'style' ? 'editor-tab-active' : ''}}"
+        data-tab="style"
+        bindtap="handleSwitchTab"
+      >
+        <t-icon name="palette" size="30rpx" color="{{activeTab === 'style' ? '#ed5f14' : '#64748b'}}" />
+        <text>背景与边距</text>
+      </view>
+      <view
+        class="editor-tab {{activeTab === 'ratio' ? 'editor-tab-active' : ''}}"
+        data-tab="ratio"
+        bindtap="handleSwitchTab"
+      >
+        <t-icon name="layers" size="30rpx" color="{{activeTab === 'ratio' ? '#ed5f14' : '#64748b'}}" />
+        <text>比例与画质</text>
+      </view>
+    </view>
+
+    <!-- Tab 1: 拼图模板 -->
+    <view wx:if="{{activeTab === 'layout'}}" class="tab-panel">
+      <view class="category-bar">
+        <view class="cat-chips">
+          <text
+            class="cat-chip {{layoutCategory === 'all' ? 'cat-chip-active' : ''}}"
+            data-category="all"
+            bindtap="handleSelectCategory"
+          >全部 ({{availableLayouts.length}})</text>
+          <text
+            class="cat-chip {{layoutCategory === 'classic' ? 'cat-chip-active' : ''}}"
+            data-category="classic"
+            bindtap="handleSelectCategory"
+          >经典位置</text>
+          <text
+            class="cat-chip {{layoutCategory === 'shaped' ? 'cat-chip-active' : ''}}"
+            data-category="shaped"
+            bindtap="handleSelectCategory"
+          >异形拼图</text>
+        </view>
+        <text class="cat-hint">{{images.length}} 张图组</text>
+      </view>
+
+      <scroll-view scroll-x="{{true}}" class="layouts-scroll" enable-flex="{{true}}">
+        <view class="layouts-row">
+          <view
+            wx:for="{{filteredLayouts}}"
+            wx:key="id"
+            class="layout-card {{selectedLayoutId === item.id ? 'layout-card-active' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="handleSelectLayout"
+          >
+            <view class="layout-thumb-box">
+              <view
+                wx:for="{{item.thumbSlots}}"
+                wx:for-item="slot"
+                wx:key="index"
+                class="layout-thumb-slot {{slot.floating ? 'layout-thumb-floating' : ''}}"
+                style="{{slot.boxStyle}}"
+              >
+                <view
+                  class="layout-thumb-fill {{selectedLayoutId === item.id ? 'layout-thumb-fill-active' : ''}}"
+                  style="{{slot.innerStyle}}"
+                />
+              </view>
+            </view>
+            <text class="layout-name">{{item.name}}</text>
+            <text wx:if="{{item.badge}}" class="layout-badge">{{item.badge}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- Tab 2: 背景与边距/圆角 -->
+    <view wx:elif="{{activeTab === 'style'}}" class="tab-panel">
+      <view class="style-section">
+        <view class="style-row-head">
+          <text class="style-label">画布背景颜色</text>
+          <text class="style-reset press-hover" bindtap="handleResetStyle">恢复默认</text>
+        </view>
+
+        <scroll-view scroll-x="{{true}}" class="color-scroll" enable-flex="{{true}}">
+          <view class="color-list">
+            <view
+              wx:for="{{bgColorPresets}}"
+              wx:key="value"
+              class="color-swatch-wrap {{bgColor === item.value ? 'color-swatch-active' : ''}}"
+              data-color="{{item.value}}"
+              bindtap="handleSelectBgColor"
+            >
+              <view
+                class="color-swatch {{item.isTransparent ? 'checkerboard-swatch' : ''}}"
+                style="{{item.isTransparent ? '' : 'background:' + item.value + ';'}}"
+              />
+              <text class="color-label">{{item.label}}</text>
+            </view>
+          </view>
+        </scroll-view>
+
+        <!-- 自定义 HEX 颜色 -->
+        <view class="hex-row">
+          <view class="hex-preview" style="background: {{bgColor === 'transparent' ? '#ffffff' : bgColor}};" />
+          <input
+            class="hex-input"
+            value="{{customHexInput}}"
+            placeholder="自定义色值，如 #FF6E30"
+            maxlength="7"
+            bindinput="handleCustomHexInput"
+            confirm-type="done"
+            bindconfirm="handleApplyCustomHex"
+          />
+          <text class="hex-apply-btn press-hover" bindtap="handleApplyCustomHex">应用</text>
+        </view>
+      </view>
+
+      <!-- 外边距 -->
+      <view class="slider-item">
+        <view class="slider-head">
+          <text class="style-label">外边距</text>
+          <text class="slider-val">{{outerPadding}}</text>
+        </view>
+        <slider
+          min="0"
+          max="80"
+          step="1"
+          value="{{outerPadding}}"
+          activeColor="#ff6e30"
+          backgroundColor="#e2e8f0"
+          block-size="20"
+          bindchanging="handleOuterPaddingChange"
+          bindchange="handleOuterPaddingChange"
+        />
+      </view>
+
+      <!-- 内边距 / 图间距 -->
+      <view class="slider-item">
+        <view class="slider-head">
+          <text class="style-label">内边距（图片间距）</text>
+          <text class="slider-val">{{innerGap}}</text>
+        </view>
+        <slider
+          min="0"
+          max="60"
+          step="1"
+          value="{{innerGap}}"
+          activeColor="#ff6e30"
+          backgroundColor="#e2e8f0"
+          block-size="20"
+          bindchanging="handleInnerGapChange"
+          bindchange="handleInnerGapChange"
+        />
+      </view>
+
+      <!-- 圆角 -->
+      <view class="slider-item slider-item-last">
+        <view class="slider-head">
+          <text class="style-label">圆角（支持网格与多边形/星形）</text>
+          <text class="slider-val">{{borderRadius}}</text>
+        </view>
+        <slider
+          min="0"
+          max="80"
+          step="1"
+          value="{{borderRadius}}"
+          activeColor="#ff6e30"
+          backgroundColor="#e2e8f0"
+          block-size="20"
+          bindchanging="handleBorderRadiusChange"
+          bindchange="handleBorderRadiusChange"
+        />
+      </view>
+    </view>
+
+    <!-- Tab 3: 比例与画质 -->
+    <view wx:else class="tab-panel">
+      <view class="ratio-section">
+        <text class="style-label mb-2">画布比例</text>
+        <view class="ratio-grid">
+          <view
+            wx:for="{{aspectRatios}}"
+            wx:key="id"
+            class="ratio-chip {{aspectRatioId === item.id ? 'ratio-chip-active' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="handleSelectAspectRatio"
+          >
+            <text class="ratio-main">{{item.label}}</text>
+            <text class="ratio-sub">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="quality-section">
+        <text class="style-label mb-2">导出分辨率（当前输出 {{exportWidth}} × {{exportHeight}} px）</text>
+        <view class="quality-grid">
+          <view
+            wx:for="{{exportQualities}}"
+            wx:key="id"
+            class="quality-chip {{exportQualityId === item.id ? 'quality-chip-active' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="handleSelectQuality"
+          >
+            <text class="quality-main">{{item.label}}</text>
+            <text class="quality-sub">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 4. 底部操作栏 -->
+  <view wx:if="{{images.length > 0}}" class="bottom-actions-row">
+    <view class="action-btn-col">
+      <t-button
+        theme="light"
+        size="large"
+        block="{{true}}"
+        t-class="collage-btn-custom"
+        disabled="{{isExporting}}"
+        content="预览大图"
+        bind:tap="handlePreviewExport"
+      />
+    </view>
+    <view class="action-btn-col">
+      <t-button
+        theme="primary"
+        size="large"
+        block="{{true}}"
+        t-class="collage-btn-custom"
+        loading="{{isExporting}}"
+        disabled="{{isExporting}}"
+        content="{{isExporting ? '正在合成...' : '保存拼图到相册'}}"
+        bind:tap="handleSaveToAlbum"
+      />
+    </view>
+  </view>
+
+  <!-- 高清离屏导出 Canvas 2D（不可使用 display:none 或 wx:if=false） -->
+  <canvas
+    type="2d"
+    id="exportCanvas"
+    class="offscreen-canvas"
+    style="width: {{exportWidth}}px; height: {{exportHeight}}px;"
+  />
+
+</view>

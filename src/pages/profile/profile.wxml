@@ -1,0 +1,192 @@
+<view class="page-shell">
+
+  <!-- 加载状态 -->
+  <view wx:if="{{viewState === 'loading'}}" class="card-base p-6 text-center">
+    <view class="loading-spinner mb-3"></view>
+    <text class="text-sm text-ink-400">正在读取个人中心数据...</text>
+  </view>
+
+  <!-- 错误状态 -->
+  <view wx:elif="{{viewState === 'error'}}" class="card-base p-6 text-center">
+    <text class="text-3xl block mb-2">⚠️</text>
+    <text class="text-base font-bold text-ink-900 block mb-1">资料加载失败</text>
+    <text class="text-sm text-ink-400 block mb-4">{{errorMessage}}</text>
+    <t-button content="重新加载" theme="primary" size="medium" bind:tap="handleRetry" />
+  </view>
+
+  <!-- 正常渲染 -->
+  <block wx:else>
+    <!-- 个人资料主卡片 (Hero Profile Card) -->
+    <view class="profile-hero-card mb-4">
+      <view class="profile-hero-circle-1"></view>
+      <view class="profile-hero-circle-2"></view>
+
+      <view class="relative z-10">
+        <!-- 头部个人信息 -->
+        <view class="flex items-center justify-between mb-4">
+          <view class="flex items-center flex-1">
+            <view class="user-avatar-box mr-3 flex items-center justify-center">
+              <text class="text-xl font-bold text-white">{{user.initial}}</text>
+            </view>
+            <view>
+              <view class="flex items-center">
+                <text class="text-lg font-bold text-white mr-2">{{user.nickname}}</text>
+                <text class="role-badge">打卡达人</text>
+              </view>
+              <view class="id-copy-row flex items-center mt-1" bindtap="copyUserId">
+                <text class="text-xs text-white opacity-75 mr-1">ID: {{shortIdText}}</text>
+                <text class="copy-chip">复制</text>
+              </view>
+            </view>
+          </view>
+          <view class="tag-status-wrapper">
+            <text wx:if="{{checkedToday}}" class="pill-badge pill-badge-success">今日已打卡</text>
+            <text wx:else class="pill-badge pill-badge-warning press-hover" bindtap="goCheckin">去打卡 ›</text>
+          </view>
+        </view>
+
+        <!-- 积分看板与核心指标 -->
+        <view class="points-board p-3 flex items-center justify-between">
+          <view>
+            <text class="text-xs text-white opacity-80 block">当前可用积分</text>
+            <view class="flex items-baseline mt-1">
+              <text class="points-highlight">{{user.points}}</text>
+              <text class="text-xs text-white opacity-75 ml-1 font-medium">PTS</text>
+            </view>
+          </view>
+          <view class="divider-v"></view>
+          <view class="text-center px-2">
+            <text class="text-xs text-white opacity-80 block">连续打卡</text>
+            <text class="text-base font-bold text-white mt-1 block">{{user.continuousDays}} <text class="text-xs font-normal opacity-80">天</text></text>
+          </view>
+          <view class="divider-v"></view>
+          <view class="text-center px-2">
+            <text class="text-xs text-white opacity-80 block">累计打卡</text>
+            <text class="text-base font-bold text-white mt-1 block">{{user.totalCheckins}} <text class="text-xs font-normal opacity-80">次</text></text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 设备管理卡片 -->
+    <view class="card-base p-4 mb-4">
+      <view class="flex items-center justify-between mb-3">
+        <view class="flex items-center">
+          <text class="text-base font-bold text-ink-900 mr-2">📟 绑定设备</text>
+          <view class="device-status-tag {{user.deviceId ? 'device-tag-bound' : 'device-tag-unbound'}}">
+            <text class="device-status-dot {{user.deviceId ? 'dot-bound' : 'dot-unbound'}}"></text>
+            <text>{{user.deviceId ? '已绑定' : '未绑定'}}</text>
+          </view>
+        </view>
+        <view class="flex items-center text-xs text-brand-600 font-semibold press-hover" bindtap="openDeviceModal">
+          <text>{{user.deviceId ? '修改绑定设备' : '立即绑定设备'}}</text>
+          <text class="ml-1">›</text>
+        </view>
+      </view>
+
+      <view class="device-info-box flex items-center justify-between p-3">
+        <view class="flex-1 mr-2">
+          <text class="text-xs text-ink-400 block mb-1">当前设备 ID</text>
+          <text wx:if="{{user.deviceId}}" class="text-sm font-bold text-ink-900 font-mono tracking-wide block break-all">{{user.deviceId}}</text>
+          <text wx:else class="text-sm text-ink-400 block">暂未绑定硬件设备，点击右上角设置</text>
+        </view>
+        <view wx:if="{{user.deviceId}}" class="copy-btn-chip press-hover" data-text="{{user.deviceId}}" bindtap="copyText">
+          <text>复制</text>
+        </view>
+      </view>
+
+      <!-- 绑定设备后的扩展运行状态栏 -->
+      <view wx:if="{{user.deviceId}}" class="device-meta-row flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
+        <view class="flex items-center text-xs text-ink-500">
+          <text class="mr-1">📡 设备状态：</text>
+          <view class="device-online-badge flex items-center font-semibold">
+            <text class="online-indicator-dot mr-1"></text>
+            <text>在线 (正常监测)</text>
+          </view>
+        </view>
+        <view class="text-xs text-rose-500 font-medium press-hover" bindtap="handleUnbindDevice">
+          <text>解除绑定</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 账户基本信息卡片 -->
+    <view class="card-base p-4">
+      <view class="flex items-center justify-between py-2 border-b border-slate-100">
+        <text class="text-xs text-ink-400">用户唯一 ID</text>
+        <view class="flex items-center press-hover" bindtap="copyUserId">
+          <text class="text-xs font-mono text-ink-900 mr-1">{{shortIdText}}</text>
+          <text class="text-xs text-brand-600">复制</text>
+        </view>
+      </view>
+      <view class="flex items-center justify-between py-2 border-b border-slate-100">
+        <text class="text-xs text-ink-400">注册时间</text>
+        <text class="text-xs text-ink-900">{{user.joinedAtLabel}}</text>
+      </view>
+      <view class="flex items-center justify-between py-2">
+        <text class="text-xs text-ink-400">最近打卡</text>
+        <text class="text-xs text-ink-900">{{user.lastCheckinLabel}}</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- 修改绑定设备弹窗 -->
+  <view wx:if="{{showDeviceModal}}" class="modal-overlay flex items-center justify-center" bindtap="closeDeviceModal">
+    <view class="modal-box card-base p-5" catchtap="true">
+      <!-- 弹窗标题 -->
+      <view class="flex items-center justify-between mb-4">
+        <view class="flex items-center">
+          <text class="text-lg font-bold text-ink-900">📟 {{user.deviceId ? '修改绑定设备' : '绑定硬件设备'}}</text>
+        </view>
+        <text class="text-xl text-ink-400 px-2 py-1 press-hover" bindtap="closeDeviceModal">✕</text>
+      </view>
+
+      <!-- 微信小程序用户 ID（只读展示） -->
+      <view class="form-item mb-4">
+        <text class="form-label block mb-2">微信小程序用户 ID (wechatId)</text>
+        <view class="readonly-box flex items-center justify-between p-3">
+          <text class="text-xs font-mono text-ink-900 flex-1 mr-2 break-all">{{rawId}}</text>
+          <text class="copy-chip-inline press-hover" bindtap="copyUserId">复制</text>
+        </view>
+        <text class="form-tips mt-1 block">当前登录微信用户的唯一标识</text>
+      </view>
+
+      <!-- 设备 ID（支持修改） -->
+      <view class="form-item mb-5">
+        <view class="flex items-center justify-between mb-2">
+          <text class="form-label">设备 ID (deviceId)</text>
+          <text wx:if="{{user.deviceId}}" class="text-xs text-rose-500 font-medium press-hover" bindtap="handleUnbindDevice">解除当前绑定</text>
+        </view>
+        <view class="input-box flex items-center p-3">
+          <input
+            class="device-input flex-1 font-mono text-sm text-ink-900"
+            value="{{inputDeviceId}}"
+            placeholder="请输入设备 ID (如 9a8b7c6d5e4f3210)"
+            placeholder-class="input-placeholder"
+            bindinput="onDeviceInput"
+          />
+          <text wx:if="{{inputDeviceId}}" class="clear-icon px-1 text-ink-400 press-hover" bindtap="clearDeviceInput">✕</text>
+        </view>
+        <text class="form-tips mt-1 block">输入要绑定的硬件设备唯一编号</text>
+      </view>
+
+      <!-- 操作按钮（严格防宽度溢出布局） -->
+      <view class="modal-actions">
+        <view class="modal-action-col">
+          <t-button content="取消" theme="default" block="{{true}}" t-class="modal-btn-custom" bind:tap="closeDeviceModal" />
+        </view>
+        <view class="modal-action-col">
+          <t-button
+            content="{{isSubmitting ? '正在绑定...' : '确认绑定'}}"
+            theme="primary"
+            block="{{true}}"
+            loading="{{isSubmitting}}"
+            t-class="modal-btn-custom"
+            bind:tap="handleBindDevice"
+          />
+        </view>
+      </view>
+    </view>
+  </view>
+
+</view>

@@ -1,0 +1,188 @@
+<view class="page-shell">
+
+  <!-- 顶部说明卡 -->
+  <view class="compress-hero-card mb-4">
+    <view class="hero-glow-1"></view>
+    <view class="relative z-10">
+      <text class="hero-subtitle">纯前端量化压缩与尺寸缩放，支持 PNG / JPG / WEBP 转高效压缩 PNG。</text>
+    </view>
+  </view>
+
+  <!-- 1. 图片选择区 -->
+  <view class="card-base section-card mb-4">
+    <view class="card-header-row">
+      <text class="card-title">1. 选择源图片</text>
+      <text wx:if="{{original}}" class="rechoose-link press-hover" bindtap="handleChooseImage">更换图片</text>
+    </view>
+
+    <!-- 未选择占位 -->
+    <view wx:if="{{!original}}" class="upload-empty-box press-hover" bindtap="handleChooseImage">
+      <view class="upload-icon-circle">
+        <t-icon name="image-add" size="52rpx" color="#ff6e30" />
+      </view>
+      <text class="upload-title">点击从相册或拍照选择图片</text>
+      <text class="upload-sub">支持 PNG / JPG / WEBP，原图仅在本地处理</text>
+    </view>
+
+    <!-- 已选择图片信息 -->
+    <view wx:else class="source-preview-row">
+      <image
+        class="source-thumb press-hover"
+        src="{{original.path}}"
+        mode="aspectFill"
+        data-target="original"
+        bindtap="handlePreview"
+      />
+      <view class="source-meta">
+        <view class="meta-badge-row">
+          <text class="format-badge">{{original.typeUpper}}</text>
+          <text class="size-highlight">{{original.sizeText}}</text>
+        </view>
+        <text class="meta-dim-text">原始尺寸：{{original.width}} × {{original.height}} px</text>
+        <text class="meta-target-text">目标输出：{{targetWidth}} × {{targetHeight}} px (PNG)</text>
+        <text class="preview-tip-text">点击缩略图可放大对比</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 压缩参数配置 -->
+  <view class="card-base section-card mb-4">
+    <view class="card-header-row">
+      <text class="card-title">2. 压缩参数设置</text>
+      <text class="card-sub-hint">色数越少体积越小</text>
+    </view>
+
+    <!-- 颜色量化数 cnum -->
+    <view class="param-group">
+      <text class="param-label">色彩量化 (cnum)</text>
+      <view class="chips-grid">
+        <view
+          wx:for="{{cnumOptions}}"
+          wx:key="value"
+          class="param-chip {{cnum === item.value ? 'param-chip-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="handleSelectCnum"
+        >
+          <text class="chip-main">{{item.label}}</text>
+          <text class="chip-sub">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 输出尺寸限制 -->
+    <view class="param-group param-group-last">
+      <text class="param-label">输出尺寸限制</text>
+      <view class="chips-row">
+        <view
+          wx:for="{{dimensionOptions}}"
+          wx:key="value"
+          class="dim-chip {{maxDimension === item.value ? 'dim-chip-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="handleSelectDimension"
+        >
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 错误提示 -->
+  <view wx:if="{{errorMessage}}" class="error-banner mb-4">
+    <text class="error-banner-text">⚠️ {{errorMessage}}</text>
+  </view>
+
+  <!-- 压缩行动按钮 -->
+  <view class="action-cta-wrap mb-4">
+    <t-button
+      theme="primary"
+      size="large"
+      block="{{true}}"
+      disabled="{{!original || isCompressing}}"
+      loading="{{isCompressing}}"
+      content="{{isCompressing ? '正在本地压缩...' : (compressed ? '按当前参数重新压缩' : '开始压缩图片')}}"
+      bind:tap="handleCompress"
+    />
+  </view>
+
+  <!-- 3. 压缩结果对比 -->
+  <view wx:if="{{compressed}}" class="card-base section-card result-card">
+    <view class="card-header-row">
+      <view class="result-title-wrap">
+        <text class="card-title">3. 压缩结果</text>
+        <text class="elapsed-pill">{{compressed.elapsedMs}} ms</text>
+      </view>
+      <text class="ratio-badge {{compressed.isSmaller ? 'ratio-badge-good' : 'ratio-badge-warn'}}">{{compressed.diffPercentText}}</text>
+    </view>
+
+    <!-- 数据对比栏 -->
+    <view class="compare-metrics-box">
+      <view class="metric-col">
+        <text class="metric-label">压缩前</text>
+        <text class="metric-value">{{original.sizeText}}</text>
+        <text class="metric-sub">{{original.width}}×{{original.height}}</text>
+      </view>
+      <view class="metric-arrow">→</view>
+      <view class="metric-col">
+        <text class="metric-label">压缩后 ({{compressed.cnumLabel}})</text>
+        <text class="metric-value metric-value-brand">{{compressed.sizeText}}</text>
+        <text class="metric-sub">{{compressed.width}}×{{compressed.height}}</text>
+      </view>
+      <view class="metric-divider"></view>
+      <view class="metric-col">
+        <text class="metric-label">体积变化</text>
+        <text class="metric-value {{compressed.isSmaller ? 'metric-value-good' : 'metric-value-warn'}}">{{compressed.savedText}}</text>
+        <text class="metric-sub">输出格式 PNG</text>
+      </view>
+    </view>
+
+    <view wx:if="{{!compressed.isSmaller}}" class="size-warn-tip">
+      <text>提示：原图为高压缩比 JPG 或选用无损模式时，转为 PNG 体积可能更大；可尝试降低色数（如 64/128 色）或限制最长边。</text>
+    </view>
+
+    <!-- 左右对比缩略图 -->
+    <view class="compare-thumbs-grid">
+      <view class="thumb-card press-hover" data-target="original" bindtap="handlePreview">
+        <image class="compare-thumb-img" src="{{original.path}}" mode="aspectFit" />
+        <text class="thumb-caption">原图 · {{original.sizeText}}</text>
+      </view>
+      <view class="thumb-card thumb-card-result press-hover" data-target="compressed" bindtap="handlePreview">
+        <image class="compare-thumb-img" src="{{compressed.path}}" mode="aspectFit" />
+        <text class="thumb-caption thumb-caption-brand">压缩后 · {{compressed.sizeText}}</text>
+      </view>
+    </view>
+
+    <!-- 底部操作按钮 -->
+    <view class="result-actions-row">
+      <view class="result-btn-col">
+        <t-button
+          theme="light"
+          size="medium"
+          block="{{true}}"
+          t-class="result-btn-custom"
+          content="大图对比预览"
+          data-target="compressed"
+          bind:tap="handlePreview"
+        />
+      </view>
+      <view class="result-btn-col">
+        <t-button
+          theme="primary"
+          size="medium"
+          block="{{true}}"
+          t-class="result-btn-custom"
+          content="保存到相册"
+          bind:tap="handleSaveToAlbum"
+        />
+      </view>
+    </view>
+  </view>
+
+  <!-- 离屏像素提取 Canvas 2D（不可使用 display:none 或 wx:if=false） -->
+  <canvas
+    type="2d"
+    id="compressCanvas"
+    class="offscreen-canvas"
+    style="width: {{canvasWidth}}px; height: {{canvasHeight}}px;"
+  />
+
+</view>

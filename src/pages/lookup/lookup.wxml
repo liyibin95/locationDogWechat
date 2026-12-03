@@ -1,0 +1,141 @@
+<view class="page-shell">
+
+  <!-- 搜索输入主卡片 -->
+  <view class="card-base p-5 mb-4">
+    <view class="flex items-center justify-between mb-2">
+      <view class="flex items-center">
+        <text class="text-xl font-extrabold text-ink-900 mr-2">用户详情查询</text>
+        <text class="feature-tag">互助查询</text>
+      </view>
+      <text class="text-xs text-brand-600 font-medium press-hover" bindtap="goProfile">返回我的 ›</text>
+    </view>
+    <text class="text-xs text-ink-400 block mb-4">输入小程序用户唯一 ID，可调取公开的积分与签到天数记录。</text>
+
+    <!-- 搜索输入框 -->
+    <view class="search-input-wrapper flex items-center mb-3">
+      <text class="search-icon mr-2">🔍</text>
+      <input class="id-input flex-1" value="{{inputId}}" placeholder="请输入小程序用户 ID" placeholder-class="id-placeholder" confirm-type="search" bindinput="onInput" bindconfirm="handleQuery" />
+      <text wx:if="{{inputId}}" class="clear-icon px-2 py-1 text-ink-400" bindtap="clearInput">✕</text>
+    </view>
+
+    <!-- 查询按钮 -->
+    <t-button content="查询用户详情" theme="primary" block="{{true}}" bind:tap="handleQuery" />
+  </view>
+
+  <!-- 快捷填入提示卡片 -->
+  <view class="quick-hints-card card-base p-4 mb-4">
+    <view class="flex items-center mb-2">
+      <text class="text-sm font-bold text-brand-700 mr-1">💡 快速体验候选 ID</text>
+      <text class="text-xs text-ink-400">点击自动填入并查询</text>
+    </view>
+
+    <view class="flex gap-2">
+      <view class="hint-pill flex-1 flex items-center justify-between p-2 press-hover" data-id="{{currentId}}" bindtap="fillId">
+        <view class="flex items-center mr-1">
+          <text class="text-base mr-1">📱</text>
+          <view>
+            <text class="text-xs font-bold text-ink-900 block">本机用户</text>
+            <text class="text-xs text-ink-400 block">{{currentShortId}}</text>
+          </view>
+        </view>
+        <text class="fill-action-chip">填入</text>
+      </view>
+
+      <view class="hint-pill flex-1 flex items-center justify-between p-2 press-hover" data-id="{{demoId}}" bindtap="fillId">
+        <view class="flex items-center mr-1">
+          <text class="text-base mr-1">🐕</text>
+          <view>
+            <text class="text-xs font-bold text-ink-900 block">示例用户·阿柴</text>
+            <text class="text-xs text-ink-400 block">{{demoShortId}}</text>
+          </view>
+        </view>
+        <text class="fill-action-chip">填入</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view wx:if="{{viewState === 'loading'}}" class="card-base p-8 text-center mb-4">
+    <view class="loading-spinner mb-3"></view>
+    <text class="text-sm text-ink-400">正在查询该用户数据...</text>
+  </view>
+
+  <!-- 错误状态 -->
+  <view wx:elif="{{viewState === 'error'}}" class="card-base p-6 text-center mb-4">
+    <text class="text-2xl block mb-2">⚠️</text>
+    <text class="text-base font-bold text-ink-900 block mb-1">查询未能完成</text>
+    <text class="text-sm text-ink-400 block mb-3">{{errorMessage}}</text>
+    <t-button content="重试" theme="default" size="medium" bind:tap="handleRetry" />
+  </view>
+
+  <!-- 查无此人状态 -->
+  <view wx:elif="{{viewState === 'empty'}}" class="card-base p-8 text-center mb-4">
+    <text class="text-4xl block mb-2">🔎</text>
+    <text class="text-base font-bold text-ink-900 block mb-1">未查询到该小程序用户</text>
+    <text class="text-xs text-ink-400 block mb-4">请核对 ID 格式（如 wxid_...）后重试，或点击上方快速体验 ID</text>
+    <t-button content="重新输入" theme="default" size="medium" bind:tap="clearInput" />
+  </view>
+
+  <!-- 查询成功展示卡片 -->
+  <block wx:elif="{{viewState === 'found'}}">
+    <!-- 用户核心档案头部卡片 -->
+    <view class="detail-header-card card-base p-4 mb-4">
+      <view class="flex items-center justify-between">
+        <view class="flex items-center flex-1">
+          <view class="avatar-circle mr-3 flex items-center justify-center">
+            <text class="text-xl font-bold text-white">{{detail.initial}}</text>
+          </view>
+          <view>
+            <view class="flex items-center">
+              <text class="text-lg font-bold text-ink-900 mr-2">{{detail.nickname}}</text>
+              <text class="identity-badge {{detail.isCurrentUser ? 'identity-current' : 'identity-other'}}">{{detail.identityLabel}}</text>
+            </view>
+            <text class="text-xs text-ink-400 mt-1 block">ID: {{detail.id}}</text>
+          </view>
+        </view>
+        <view class="detail-points-box text-center p-3">
+          <text class="text-xs text-ink-400 block">当前积分</text>
+          <text class="text-xl font-extrabold text-brand-600 block mt-1">{{detail.points}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 4宫格数据看板 -->
+    <view class="grid grid-cols-2 gap-3 mb-4">
+      <view class="stat-card card-base p-3">
+        <text class="text-xs text-ink-400 block">🔥 连续打卡天数</text>
+        <text class="text-lg font-bold text-ink-900 block mt-1">{{detail.continuousDays}} <text class="text-xs font-normal text-ink-400">天</text></text>
+      </view>
+
+      <view class="stat-card card-base p-3">
+        <text class="text-xs text-ink-400 block">📅 累计打卡次数</text>
+        <text class="text-lg font-bold text-ink-900 block mt-1">{{detail.totalCheckins}} <text class="text-xs font-normal text-ink-400">次</text></text>
+      </view>
+
+      <view class="stat-card card-base p-3">
+        <text class="text-xs text-ink-400 block">⏰ 最近一次签到</text>
+        <text class="text-sm font-bold text-ink-900 block mt-1">{{detail.lastCheckinLabel}}</text>
+      </view>
+
+      <view class="stat-card card-base p-3">
+        <text class="text-xs text-ink-400 block">🗓️ 注册加入时间</text>
+        <text class="text-sm font-bold text-ink-900 block mt-1">{{detail.joinedAtLabel}}</text>
+      </view>
+    </view>
+
+    <!-- 返回按钮 -->
+    <view class="flex gap-3 mb-6">
+      <view class="flex-1"><t-button content="清空重新查" theme="default" block="{{true}}" bind:tap="clearInput" /></view>
+      <view class="flex-1"><t-button content="返回个人中心" theme="primary" block="{{true}}" bind:tap="goProfile" /></view>
+    </view>
+  </block>
+
+  <!-- 默认引导卡片 -->
+  <view wx:else class="card-base p-6 text-center">
+    <text class="text-3xl block mb-2">🐾</text>
+    <text class="text-sm font-bold text-ink-900 block mb-1">输入任意小程序 ID 开始查询</text>
+    <text class="text-xs text-ink-400 block">可查询本机的签到进度，也可查看好友公开的打卡数据</text>
+  </view>
+
+</view>
+
