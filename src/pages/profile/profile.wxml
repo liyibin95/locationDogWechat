@@ -89,6 +89,7 @@
           <text class="text-xs text-ink-400 block mb-1">当前设备 ID</text>
           <text wx:if="{{user.deviceId}}" class="text-sm font-bold text-ink-900 font-mono tracking-wide block break-all">{{user.deviceId}}</text>
           <text wx:else class="text-sm text-ink-400 block">暂未绑定硬件设备，点击右上角设置</text>
+          <text wx:if="{{user.deviceId && user.deviceInfo}}" class="text-xs text-ink-500 mt-1 block">{{user.deviceInfo}}</text>
         </view>
         <view wx:if="{{user.deviceId}}" class="copy-btn-chip press-hover" data-text="{{user.deviceId}}" bindtap="copyText">
           <text>复制</text>
@@ -101,7 +102,7 @@
           <text class="mr-1">📡 设备状态：</text>
           <view class="device-online-badge flex items-center font-semibold">
             <text class="online-indicator-dot mr-1"></text>
-            <text>在线 (正常监测)</text>
+            <text>{{deviceStatusText}}</text>
           </view>
         </view>
         <view class="text-xs text-rose-500 font-medium press-hover" bindtap="handleUnbindDevice">
@@ -123,9 +124,13 @@
         <text class="text-xs text-ink-400">注册时间</text>
         <text class="text-xs text-ink-900">{{user.joinedAtLabel}}</text>
       </view>
-      <view class="flex items-center justify-between py-2">
+      <view class="flex items-center justify-between py-2 {{user.deviceUpdatedAtLabel ? 'border-b border-slate-100' : ''}}">
         <text class="text-xs text-ink-400">最近打卡</text>
         <text class="text-xs text-ink-900">{{user.lastCheckinLabel}}</text>
+      </view>
+      <view wx:if="{{user.deviceUpdatedAtLabel}}" class="flex items-center justify-between py-2">
+        <text class="text-xs text-ink-400">数据更新时间</text>
+        <text class="text-xs text-ink-900">{{user.deviceUpdatedAtLabel}}</text>
       </view>
     </view>
   </block>

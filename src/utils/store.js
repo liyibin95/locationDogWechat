@@ -51,6 +51,14 @@ function createUser(id, nickname, createdAt, patch = {}) {
     totalCheckins: 0,
     lastCheckinDate: '',
     deviceId: '',
+    deviceInfo: '',
+    deviceBrand: '',
+    deviceModel: '',
+    deviceOsVersion: '',
+    deviceStatus: '',
+    isWechatBound: false,
+    isDeviceBound: false,
+    deviceUpdatedAt: '',
     authType: 'local',
     unionid: '',
     sessionKey: '',
@@ -128,6 +136,14 @@ function userSnapshot(user) {
     totalCheckins: user.totalCheckins,
     lastCheckinDate: user.lastCheckinDate,
     deviceId: user.deviceId || '',
+    deviceInfo: user.deviceInfo || '',
+    deviceBrand: user.deviceBrand || '',
+    deviceModel: user.deviceModel || '',
+    deviceOsVersion: user.deviceOsVersion || '',
+    deviceStatus: user.deviceStatus || '',
+    isWechatBound: Boolean(user.isWechatBound),
+    isDeviceBound: Boolean(user.isDeviceBound),
+    deviceUpdatedAtLabel: user.deviceUpdatedAt ? formatDateTime(user.deviceUpdatedAt) : '',
     authType: user.authType || 'local',
     isWechatAuth: user.authType === 'wechat',
     unionid: user.unionid || '',
@@ -369,7 +385,80 @@ export function updateUserDevice(userId, deviceId) {
     if (!user) {
       return { data: null, error: { code: 'USER_NOT_FOUND', message: '未找到该用户' } }
     }
-    user.deviceId = String(deviceId || '').trim()
+    const nextDeviceId = String(deviceId || '').trim()
+    user.deviceId = nextDeviceId
+    user.isDeviceBound = Boolean(nextDeviceId)
+    user.isWechatBound = Boolean(nextDeviceId)
+    if (!nextDeviceId) {
+      user.deviceInfo = ''
+      user.deviceBrand = ''
+      user.deviceModel = ''
+      user.deviceOsVersion = ''
+      user.deviceStatus = ''
+      user.deviceUpdatedAt = ''
+    }
+    const error = writeDb(db)
+    if (error) return { data: null, error }
+    return { data: userSnapshot(user), error: null }
+  } catch (error) {
+    return { data: null, error: clientError(error) }
+  }
+}
+
+/**
+ * 将 /api/devices/client 接口返回的积分与设备绑定状态同步到本地存储。
+ *
+ * @param {Object} clientRes - getDeviceClientApi 返回的结果
+ */
+export function syncClientDeviceFromServer(clientRes) {
+  try {
+    const boot = initDb()
+    if (boot.error) return { data: null, error: boot.error }
+    const db = boot.data
+    const user = db.users[db.currentUserId]
+    if (!user) {
+      return { data: null, error: { code: 'USER_MISSING', message: '本地用户资料缺失' } }
+    }
+
+    const registered = Boolean(clientRes && clientRes.registered)
+    const info = clientRes && clientRes.data && typeof clientRes.data === 'object' ? clientRes.data : null
+
+    if (registered && info) {
+      if (info.points !== undefined && info.points !== null && !Number.isNaN(Number(info.points))) {
+        user.points = Number(info.points)
+      }
+
+      const isWechatBound =
+        info.isWechatBound !== undefined ? Boolean(info.isWechatBound) : Boolean(info.wechatId)
+      const isDeviceBound =
+        info.isDeviceBound !== undefined ? Boolean(info.isDeviceBound) : Boolean(info.deviceId)
+      const boundDeviceId =
+        isWechatBound && isDeviceBound && info.deviceId ? String(info.deviceId).trim() : ''
+
+      user.isWechatBound = isWechatBound
+      user.isDeviceBound = isDeviceBound
+      user.deviceId = boundDeviceId
+      user.deviceInfo = boundDeviceId ? String(info.deviceInfo || '').trim() : ''
+      user.deviceBrand = boundDeviceId ? String(info.brand || '').trim() : ''
+      user.deviceModel = boundDeviceId ? String(info.model || '').trim() : ''
+      user.deviceOsVersion = boundDeviceId ? String(info.osVersion || '').trim() : ''
+      user.deviceStatus = boundDeviceId ? String(info.status || '').trim() : ''
+      user.deviceUpdatedAt = info.updatedAt || ''
+      if (info.createdAt) {
+        user.createdAt = info.createdAt
+      }
+    } else {
+      user.isWechatBound = false
+      user.isDeviceBound = false
+      user.deviceId = ''
+      user.deviceInfo = ''
+      user.deviceBrand = ''
+      user.deviceModel = ''
+      user.deviceOsVersion = ''
+      user.deviceStatus = ''
+      user.deviceUpdatedAt = ''
+    }
+
     const error = writeDb(db)
     if (error) return { data: null, error }
     return { data: userSnapshot(user), error: null }

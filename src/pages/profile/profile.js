@@ -1,6 +1,6 @@
-import { getOverview, updateUserDevice } from '../../utils/store'
+import { getOverview, syncClientDeviceFromServer, updateUserDevice } from '../../utils/store'
 import { shortId } from '../../utils/format'
-import { bindDeviceApi, unbindDevice } from '../../api'
+import { bindDeviceApi, getDeviceClientApi, unbindDevice } from '../../api'
 import { ensureWechatLogin, getCachedOpenId } from '../../utils/auth'
 
 Page({
@@ -11,6 +11,8 @@ Page({
     shortIdText: '',
     rawId: '',
     checkedToday: false,
+    deviceStatusText: '在线 (正常监测)',
+    isSyncingClient: false,
 
     // 修改绑定设备弹窗
     showDeviceModal: false,
@@ -23,11 +25,42 @@ Page({
       this.getTabBar().setData({ selected: 2 })
     }
     this.load()
-    ensureWechatLogin()
-      .then(() => {
+    this.syncClientInfo()
+  },
+
+  async syncClientInfo() {
+    if (this.inflightSyncPromise) {
+      return this.inflightSyncPromise
+    }
+
+    const task = (async () => {
+      this.setData({ isSyncingClient: true })
+      try {
+        let wechatId = getCachedOpenId()
+        if (!wechatId) {
+          await ensureWechatLogin()
+          this.load()
+          wechatId = getCachedOpenId()
+        }
+        if (!wechatId) return
+
+        const clientRes = await getDeviceClientApi({ wechatId })
+        syncClientDeviceFromServer(clientRes)
         this.load()
-      })
-      .catch(() => {})
+      } catch (e) {
+        // 接口异常时保留本地缓存数据展示
+      } finally {
+        this.setData({ isSyncingClient: false })
+      }
+    })()
+
+    this.inflightSyncPromise = task.finally(() => {
+      if (this.inflightSyncPromise === task) {
+        this.inflightSyncPromise = null
+      }
+    })
+
+    return this.inflightSyncPromise
   },
 
   load() {
@@ -39,17 +72,28 @@ Page({
       })
       return
     }
+    const user = overview.data.user
+    const status = user && user.deviceStatus
+    let deviceStatusText = '在线 (正常监测)'
+    if (status === 'normal') {
+      deviceStatusText = '正常 (在线)'
+    } else if (status) {
+      deviceStatusText = status
+    }
+
     this.setData({
       viewState: 'ready',
-      user: overview.data.user,
-      rawId: overview.data.user.id,
-      shortIdText: shortId(overview.data.user.id),
+      user,
+      rawId: user.id,
+      shortIdText: shortId(user.id),
       checkedToday: overview.data.checkedToday,
+      deviceStatusText,
     })
   },
 
   handleRetry() {
     this.load()
+    this.syncClientInfo()
   },
 
   copyUserId() {
@@ -127,12 +171,14 @@ Page({
       success: async (result) => {
         if (result.confirm) {
           this.setData({ isSubmitting: true })
+          let remoteUnbound = false
           try {
             if (!getCachedOpenId()) {
               await ensureWechatLogin()
               wechatId = getCachedOpenId() || wechatId
             }
             await unbindDevice({ wechatId, deviceId: currentDeviceId })
+            remoteUnbound = true
           } catch (e) {
             // 忽略远程接口异常，允许本地解绑生效
           }
@@ -143,6 +189,9 @@ Page({
             inputDeviceId: '',
           })
           this.load()
+          if (remoteUnbound) {
+            this.syncClientInfo().catch(() => {})
+          }
           wx.showToast({
             title: '已解除绑定',
             icon: 'success',
@@ -190,6 +239,7 @@ Page({
         showDeviceModal: false,
       })
       this.load()
+      this.syncClientInfo().catch(() => {})
       wx.showToast({
         title: '设备绑定成功',
         icon: 'success',

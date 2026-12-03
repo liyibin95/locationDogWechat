@@ -110,3 +110,39 @@ export function unbindDevice({ wechatId, deviceId }, options = {}) {
 export function getDeviceDetail(deviceId, options = {}) {
   return request.get(`/api/devices/${encodeURIComponent(deviceId)}`, {}, options)
 }
+
+/**
+ * 查询微信用户关联的客户端信息（积分与设备绑定数据）
+ * 对应: GET /api/devices/client?wechatId=xxx
+ *
+ * @param {Object} params
+ * @param {string} params.wechatId - 微信小程序用户 openid
+ * @param {Object} [options] - 附加请求配置
+ * @returns {Promise<{ success: boolean, registered: boolean, data: Object|null, raw: any }>}
+ */
+export async function getDeviceClientApi({ wechatId } = {}, options = {}) {
+  const res = await request.get(
+    '/api/devices/client',
+    { wechatId },
+    {
+      ...options,
+      header: {
+        Accept: '*/*',
+        ...(options.header || {}),
+      },
+    },
+  )
+
+  if (res && res.success === false) {
+    const err = new Error(res.message || res.msg || '查询客户端信息失败')
+    err.response = res
+    throw err
+  }
+
+  return {
+    success: res ? res.success !== false : true,
+    registered: Boolean(res && res.registered),
+    data: res && res.data && typeof res.data === 'object' ? res.data : null,
+    raw: res,
+  }
+}
